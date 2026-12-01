@@ -107,7 +107,10 @@ printf '%s\n' "$ROWS" \
       else return v
       num = substr(v, 1, RSTART - 1)
       unit = substr(v, RSTART)
-      if (num !~ /^[0-9]+(\.[0-9]+)?$/ || num + 0 < step) return v
+      if (num !~ /^[0-9]+(\.[0-9]+)?$/) return v
+      # substr gives a string, which >= would compare as text
+      num += 0
+      if (num < step) return v
       n = split(units, m, " ")
       for (i = 1; i <= n && m[i] != unit; i++) ;
       while (i < n && num >= step) { num /= step; i++ }
