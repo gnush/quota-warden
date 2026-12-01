@@ -78,6 +78,20 @@ fi
 printf '%s\n' "$ROWS" \
   | sort -t "$tab" -k2,2 -k1,1 \
   | awk -F'\t' '
+    # Bare cpu means requests.cpu, so requests. goes; limits. changes the meaning
+    # and stays. Keys that shorten alike keep their full name, see header().
+    function short(key,   prefix) {
+      if (key == "persistentvolumeclaims") return "pvcs"
+      sub(/^requests\./, "", key)
+      if (sub(/^limits\./, "", key)) prefix = "limits."
+      sub(/^.*\//, "", key)
+      return prefix key
+    }
+    function header(key,   i) {
+      for (i = 1; i <= nkeys; i++)
+        if (keys[i] != key && short(keys[i]) == short(key)) return toupper(key)
+      return toupper(short(key))
+    }
     {
       row[NR] = $1 FS $2 FS $3
       status[NR] = ($4 == "" ? "-" : $4)
@@ -96,7 +110,7 @@ printf '%s\n' "$ROWS" \
           t = keys[j]; keys[j] = keys[j - 1]; keys[j - 1] = t
         }
       line = "NAME" FS "NAMESPACE" FS "EXPIRES"
-      for (i = 1; i <= nkeys; i++) line = line FS toupper(keys[i])
+      for (i = 1; i <= nkeys; i++) line = line FS header(keys[i])
       print line FS "STATUS"
       for (r = 1; r <= NR; r++) {
         line = row[r]

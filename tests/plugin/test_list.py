@@ -54,7 +54,7 @@ def test_list_prints_a_column_per_key_any_extension_sets(run):
     )
     assert result.returncode == 0, result.stderr
     assert result.table == [
-        ["NAME", "NAMESPACE", "EXPIRES", "CPU", "MEMORY", "REQUESTS.NVIDIA.COM/GPU", "STATUS"],
+        ["NAME", "NAMESPACE", "EXPIRES", "CPU", "MEMORY", "GPU", "STATUS"],
         ["alice-ext-1", "alice", "2026-11-08", "4", "8Gi", "-", "Applied"],
         ["bob-ext-1", "bob", "2026-12-01", "-", "-", "1", "-"],
     ]
@@ -73,6 +73,49 @@ def test_list_takes_columns_only_from_the_listed_extensions(run):
     assert result.table == [
         ["NAME", "NAMESPACE", "EXPIRES", "CPU", "STATUS"],
         ["alice-ext-1", "alice", "2026-11-08", "4", "Applied"],
+    ]
+
+
+@pytest.mark.parametrize(
+    "key, header",
+    [
+        ("persistentvolumeclaims", "PVCS"),
+        ("requests.nvidia.com/gpu", "GPU"),
+        ("requests.nvidia.com/mig-1g.10gb", "MIG-1G.10GB"),
+        ("requests.storage", "STORAGE"),
+        ("limits.nvidia.com/gpu", "LIMITS.GPU"),
+        ("count/pods", "PODS"),
+    ],
+)
+def test_list_shortens_column_headers(run, key, header):
+    result = run(
+        "kubectl-quotaextension-list",
+        env={"STUB_ROWS": f"alice-ext-1\talice\t2026-11-08\tApplied\t{key}=1\x1f"},
+    )
+    assert result.table[0] == ["NAME", "NAMESPACE", "EXPIRES", header, "STATUS"]
+
+
+def test_list_keeps_full_headers_for_keys_that_shorten_alike(run):
+    result = run(
+        "kubectl-quotaextension-list",
+        env={
+            "STUB_ROWS": "a-ext-1\ta\t2026-11-08\tApplied\trequests.nvidia.com/gpu=1\x1fcpu=2\x1f\n"
+            "b-ext-1\tb\t2026-11-08\tApplied\trequests.amd.com/gpu=1\x1f"
+            "requests.nvidia.com/gpu=1\x1f"
+        },
+    )
+    assert result.table == [
+        [
+            "NAME",
+            "NAMESPACE",
+            "EXPIRES",
+            "CPU",
+            "REQUESTS.AMD.COM/GPU",
+            "REQUESTS.NVIDIA.COM/GPU",
+            "STATUS",
+        ],
+        ["a-ext-1", "a", "2026-11-08", "2", "-", "1", "Applied"],
+        ["b-ext-1", "b", "2026-11-08", "-", "1", "1", "Applied"],
     ]
 
 
