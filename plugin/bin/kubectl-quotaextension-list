@@ -126,6 +126,7 @@ printf '%s\n' "$ROWS" \
       }
     }
     END {
+      # by full key, not header: keeps requests.nvidia.com/* and limits.* together
       for (i = 2; i <= nkeys; i++)
         for (j = i; j > 1 && keys[j - 1] > keys[j]; j--) {
           t = keys[j]; keys[j] = keys[j - 1]; keys[j - 1] = t
