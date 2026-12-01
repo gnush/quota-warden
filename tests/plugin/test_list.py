@@ -141,6 +141,23 @@ def test_list_keeps_full_headers_for_keys_that_shorten_alike(run):
     ]
 
 
+@pytest.mark.parametrize(
+    "applied, valid, shown",
+    [
+        ("Applied", "InvalidValues", "Applied,InvalidValues"),
+        ("InvalidExpirationDate", "InvalidExpirationDate", "InvalidExpirationDate"),
+        ("Applied", "", "Applied"),
+        ("", "InvalidValues", "-,InvalidValues"),
+    ],
+)
+def test_list_adds_an_invalid_reason_to_status(run, applied, valid, shown):
+    result = run(
+        "kubectl-quotaextension-list",
+        env={"STUB_ROWS": f"alice-ext-1\talice\t2026-11-08\t{applied}\tcpu=4\x1f\t{valid}"},
+    )
+    assert result.table[1][-1] == shown
+
+
 def test_list_reports_an_empty_cluster(run):
     result = run("kubectl-quotaextension-list")
     assert result.returncode == 0

@@ -28,6 +28,8 @@ One line per QuotaExtension: its namespace, the last day it is active, one
 column per resource key any listed extension sets (- where this one does not),
 and the operator's verdict in STATUS (Applied, DryRun, Expired, Rejected,
 Blocked, NotTargeted). Where the operator has not looked yet, STATUS is -.
+STATUS adds ,InvalidValues when a key's value was invalid and dropped while the
+rest applied.
 
 Headers drop requests., a domain up to /, and name persistentvolumeclaims
 PVCS: requests.nvidia.com/gpu is GPU, limits.nvidia.com/gpu is LIMITS.GPU.
@@ -116,6 +118,8 @@ printf '%s\n' "$ROWS" \
     {
       row[NR] = $1 FS $2 FS $3
       status[NR] = ($4 == "" ? "-" : $4)
+      # InvalidExpirationDate is both reasons; once is enough
+      if ($6 != "" && $6 != $4) status[NR] = status[NR] "," $6
       n = split($5, pairs, "\037")
       for (i = 1; i <= n; i++) {
         if (pairs[i] == "") continue

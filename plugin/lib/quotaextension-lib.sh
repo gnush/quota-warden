@@ -67,10 +67,11 @@ extension_names() {
 # One tab-separated row per extension: name, namespace, expirationDate, and the
 # reason of the Applied condition — the operator's one-line verdict. Empty until
 # the first sweep has written conditions. Then spec.resources as key=value pairs
-# separated by \x1f.
+# separated by \x1f, and the Valid reason if Valid is False: an invalid key is
+# dropped while the rest applies, so Applied alone hides it.
 # go-template, not jsonpath: jsonpath cannot print map keys.
 extension_rows() {
-  warden get "$PLURAL" -o go-template='{{range .items}}{{.metadata.name}}{{"\t"}}{{.spec.namespace}}{{"\t"}}{{.spec.expirationDate}}{{"\t"}}{{with .status}}{{range .conditions}}{{if eq .type "Applied"}}{{.reason}}{{end}}{{end}}{{end}}{{"\t"}}{{range $k, $v := .spec.resources}}{{$k}}={{$v}}{{"\x1f"}}{{end}}{{"\n"}}{{end}}' 2>/dev/null
+  warden get "$PLURAL" -o go-template='{{range .items}}{{.metadata.name}}{{"\t"}}{{.spec.namespace}}{{"\t"}}{{.spec.expirationDate}}{{"\t"}}{{with .status}}{{range .conditions}}{{if eq .type "Applied"}}{{.reason}}{{end}}{{end}}{{end}}{{"\t"}}{{range $k, $v := .spec.resources}}{{$k}}={{$v}}{{"\x1f"}}{{end}}{{"\t"}}{{with .status}}{{range .conditions}}{{if and (eq .type "Valid") (eq .status "False")}}{{.reason}}{{end}}{{end}}{{end}}{{"\n"}}{{end}}' 2>/dev/null
 }
 
 namespace_exists() {
