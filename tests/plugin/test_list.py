@@ -95,6 +95,28 @@ def test_list_shortens_column_headers(run, key, header):
     assert result.table[0] == ["NAME", "NAMESPACE", "EXPIRES", header, "STATUS"]
 
 
+@pytest.mark.parametrize(
+    "value, shown",
+    [
+        ("102270Gi", "99.9Ti"),
+        ("1023700Gi", "999.7Ti"),
+        ("2048Mi", "2Gi"),
+        ("1536Mi", "1.5Gi"),
+        ("512Mi", "512Mi"),
+        ("1500G", "1.5T"),
+        ("9982", "9982"),
+        ("500m", "500m"),
+        ("1.5Gi", "1.5Gi"),
+    ],
+)
+def test_list_shows_quantities_in_the_largest_whole_unit(run, value, shown):
+    result = run(
+        "kubectl-quotaextension-list",
+        env={"STUB_ROWS": f"alice-ext-1\talice\t2026-11-08\tApplied\tmemory={value}\x1f"},
+    )
+    assert result.table[1][3] == shown
+
+
 def test_list_keeps_full_headers_for_keys_that_shorten_alike(run):
     result = run(
         "kubectl-quotaextension-list",
