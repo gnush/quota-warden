@@ -240,7 +240,7 @@ itself cannot be linked. The scripts resolve their own symlink to find
 `plugin/lib/`, so a link into the checkout is enough.
 
 ```sh
-kubectl quotaextension create -n alice -e 2026-11-08 cpu=8 requests.nvidia.com/gpu=1
+kubectl quotaextension create -n alice -e 2026-11-08 --cpu 8 --requests.nvidia.com/gpu 1
 kubectl quotaextension list [-n alice]
 kubectl quotaextension edit alice-ext-1
 kubectl quotaextension delete alice-ext-1

@@ -22,7 +22,7 @@ source "$SCRIPT_DIR/../lib/quotaextension-lib.sh"
 
 usage() {
   cat <<EOF
-Usage: kubectl quotaextension create -n NAMESPACE -e YYYY-MM-DD KEY=VALUE...
+Usage: kubectl quotaextension create -n NAMESPACE -e YYYY-MM-DD --KEY VALUE... [KEY=VALUE...]
 
 Add a QuotaExtension: resources added on top of the merged quota, for one
 namespace, until the end of the given day (UTC). The operator deletes the
@@ -37,9 +37,12 @@ extension after that; nothing else removes it.
 --warden-namespace NAMESPACE is the operator's namespace, where extensions
 live (default: \$QUOTA_WARDEN_NAMESPACE, else quota-warden).
 
-Resources are key=value pairs of any key the operator accepts, e.g.
+Each key of the operator's base resources is a flag, --KEY VALUE or
+--KEY=VALUE; if the base cannot be read, cpu, memory, requests.storage and
+persistentvolumeclaims are. Any other key the operator accepts goes as
+KEY=VALUE, e.g.
 
-  kubectl quotaextension create -n alice -e 2026-11-08 cpu=8 requests.nvidia.com/gpu=1
+  kubectl quotaextension create -n alice -e 2026-11-08 --cpu 8 requests.nvidia.com/gpu=1
 EOF
 }
 
@@ -57,6 +60,21 @@ while [[ $# -gt 0 ]]; do
     -e|--expiration) EXPIRATION="${2:-}"; shift 2 ;;
     --name) NAME="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
+    --?*)
+      flag="${1#--}"
+      key="${flag%%=*}"
+      # read only when a resource flag shows up: one API call
+      [[ -n "${OFFERED+x}" ]] || OFFERED=" $(resource_keys | tr '\n' ' ')"
+      if [[ "$OFFERED" != *" $key "* ]]; then
+        echo "Unknown option: $1 (a key outside the base goes as KEY=VALUE)" >&2
+        exit 1
+      fi
+      if [[ "$flag" == *=* ]]; then
+        PAIRS+=("$flag"); shift
+      else
+        PAIRS+=("$key=${2:-}"); shift $(( $# > 1 ? 2 : 1 ))
+      fi
+      ;;
     -*) echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
     *) PAIRS+=("$1"); shift ;;
   esac
@@ -65,7 +83,7 @@ done
 [[ -n "$NAMESPACE" ]] || { echo "Error: -n is required" >&2; usage >&2; exit 1; }
 [[ -n "$EXPIRATION" ]] || { echo "Error: -e is required" >&2; usage >&2; exit 1; }
 valid_date "$EXPIRATION" || die "expiration '$EXPIRATION' is not YYYY-MM-DD"
-[[ ${#PAIRS[@]} -gt 0 ]] || die "no resources given; pass at least one KEY=VALUE"
+[[ ${#PAIRS[@]} -gt 0 ]] || die "no resources given; pass at least one --KEY VALUE or KEY=VALUE"
 [[ -n "$NAME" ]] && ! valid_name "$NAME" && die "'$NAME' is not a valid object name"
 
 # The CRD requires the namespace to be non-empty, not to exist. Catching the

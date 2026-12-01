@@ -78,8 +78,9 @@ def test_create_offers_the_base_keys(run):
         env={"STUB_BASE_KEYS": "#\ncpu\nrequests.nvidia.com/gpu\n"},
     )
     lines = result.stdout.splitlines()
-    assert "requests.nvidia.com/gpu=" in lines
-    assert "memory=" not in lines
+    assert "--requests.nvidia.com/gpu\tResource" in lines
+    assert "--memory\tResource" not in lines
+    assert not any(line.endswith("=") for line in lines)
     assert any("-n qw get quotawardenconfigs" in a for a in result.args)
 
 
@@ -94,4 +95,14 @@ def test_create_offers_the_base_keys(run):
 )
 def test_create_offers_built_in_keys_without_a_base(run, env):
     result = run("kubectl_complete-quotaextension-create", "", env=env)
-    assert {"cpu=", "memory="} <= set(result.stdout.splitlines())
+    assert {"--cpu\tResource", "--memory\tResource"} <= set(result.stdout.splitlines())
+
+
+def test_create_completes_nothing_after_a_resource_flag(run):
+    result = run(
+        "kubectl_complete-quotaextension-create",
+        "--cpu",
+        "",
+        env={"STUB_BASE_KEYS": "#\ncpu\n"},
+    )
+    assert result.stdout.splitlines() == [":4"]

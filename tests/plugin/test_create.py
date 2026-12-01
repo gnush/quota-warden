@@ -120,3 +120,92 @@ def test_create_fails_when_apply_fails(run):
     )
     assert result.returncode == 1
     assert "created" not in result.stdout
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--requests.nvidia.com/gpu", "1", "--cpu", "8"],
+        ["--requests.nvidia.com/gpu=1", "--cpu=8"],
+        ["--requests.nvidia.com/gpu", "1", "cpu=8"],
+    ],
+)
+def test_create_takes_base_keys_as_flags(run, args):
+    result = run(
+        "kubectl-quotaextension-create",
+        "-n",
+        "alice",
+        "-e",
+        "2026-11-08",
+        *args,
+        env={"STUB_BASE_KEYS": "#\ncpu\nrequests.nvidia.com/gpu\n"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.manifest["spec"]["resources"] == {"cpu": "8", "requests.nvidia.com/gpu": "1"}
+
+
+def test_create_takes_built_in_keys_as_flags_without_a_base(run):
+    result = run(
+        "kubectl-quotaextension-create",
+        "-n",
+        "alice",
+        "-e",
+        "2026-11-08",
+        "--memory",
+        "8Gi",
+        env={"STUB_CONFIG_EXIT": "1"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.manifest["spec"]["resources"] == {"memory": "8Gi"}
+
+
+def test_create_refuses_a_flag_outside_the_base(run):
+    result = run(
+        "kubectl-quotaextension-create",
+        "-n",
+        "alice",
+        "-e",
+        "2026-11-08",
+        "--nmae",
+        "x",
+        env={"STUB_BASE_KEYS": "#\ncpu\n"},
+    )
+    assert result.returncode == 1
+    assert "Unknown option: --nmae" in result.stderr
+    assert not any("apply" in a for a in result.args)
+
+
+def test_create_prefers_its_own_flags_over_a_base_key(run):
+    result = run(
+        "kubectl-quotaextension-create",
+        "-n",
+        "alice",
+        "-e",
+        "2026-11-08",
+        "--name",
+        "alice-boost",
+        "cpu=1",
+        env={"STUB_BASE_KEYS": "#\nname\ncpu\n"},
+    )
+    assert result.manifest["metadata"]["name"] == "alice-boost"
+    assert result.manifest["spec"]["resources"] == {"cpu": "1"}
+
+
+@pytest.mark.parametrize("args", [["--cpu"], ["--cpu="]])
+def test_create_refuses_a_resource_flag_without_a_value(run, args):
+    result = run(
+        "kubectl-quotaextension-create",
+        "-n",
+        "alice",
+        "-e",
+        "2026-11-08",
+        *args,
+    )
+    assert result.returncode == 1
+    assert "'cpu' has no value" in result.stderr
+
+
+def test_create_reads_the_base_only_for_a_resource_flag(run):
+    result = run("kubectl-quotaextension-create", "-n", "alice", "-e", "2026-11-08", "cpu=1")
+    assert result.returncode == 0, result.stderr
+    assert not any("quotawardenconfigs" in a for a in result.args)

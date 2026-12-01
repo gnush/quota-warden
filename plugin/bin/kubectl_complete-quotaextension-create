@@ -48,9 +48,17 @@ case "$previous" in
     echo ":4"
     exit 0
     ;;
+
+  # a value cannot be guessed; a flag the base does not name falls through
+  --?*)
+    if [[ " $(resource_keys | tr '\n' ' ') " == *" ${previous#--} "* ]]; then
+      echo ":4"
+      exit 0
+    fi
+    ;;
 esac
 
-complete_resource_keys
+complete_resource_flags
 cat <<'EOF'
 -n	Target namespace
 --namespace	Target namespace

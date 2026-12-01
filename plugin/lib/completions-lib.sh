@@ -45,11 +45,10 @@ complete_expiration_dates() {
   fi
 }
 
-# key=value, since a bare key is never a complete argument.
-complete_resource_keys() {
+complete_resource_flags() {
   local key
   resource_keys | while IFS= read -r key; do
-    printf '%s=\n' "$key"
+    printf -- '--%s\tResource\n' "$key"
   done
 }
 
