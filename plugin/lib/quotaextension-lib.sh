@@ -78,10 +78,20 @@ namespace_exists() {
   kubectl "${KUBECTL_ARGS[@]}" get namespace "$1" >/dev/null 2>&1
 }
 
-# The keys offered in completion. The operator accepts any key, so this is a
-# hint list, never a validation.
+# The keys offered in completion: the base's, else a built-in few. The operator
+# accepts any key, so this is a hint list, never a validation. Not the
+# extensions' keys: a second read per Tab.
+# Several configs are no base to the operator either (reconcile.singleton).
 resource_keys() {
-  printf '%s\n' cpu memory requests.storage persistentvolumeclaims
+  local keys
+  # a # line per config, then its keys
+  keys="$(warden get quotawardenconfigs -o go-template='{{range .items}}#{{"\n"}}{{range $k, $v := .spec.baseResources}}{{$k}}{{"\n"}}{{end}}{{end}}' 2>/dev/null \
+    | awk '/^#$/ { configs++; next } { print } END { if (configs != 1) exit 1 }')" || keys=""
+  if [[ -n "$keys" ]]; then
+    printf '%s\n' "$keys"
+  else
+    printf '%s\n' cpu memory requests.storage persistentvolumeclaims
+  fi
 }
 
 # A key as the API stores it: no quotes, no YAML syntax.

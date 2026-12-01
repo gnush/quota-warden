@@ -28,6 +28,10 @@ if [[ " $* " == *" get quotaextensions "* ]]; then
   fi
   exit 0
 fi
+if [[ " $* " == *" get quotawardenconfigs "* ]]; then
+  printf '%s' "${STUB_BASE_KEYS:-}"
+  exit "${STUB_CONFIG_EXIT:-0}"
+fi
 if [[ " $* " == *" apply -f -"* ]]; then
   cat >> "$STUB_LOG.stdin"
   exit "${STUB_APPLY_EXIT:-0}"
@@ -44,6 +48,8 @@ exit 0
 ENV_NAMES = (
     "STUB_EXTENSIONS",
     "STUB_ROWS",
+    "STUB_BASE_KEYS",
+    "STUB_CONFIG_EXIT",
     "STUB_NAMESPACE_EXIT",
     "STUB_APPLY_EXIT",
     "STUB_EDIT_EXIT",

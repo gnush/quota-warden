@@ -69,6 +69,29 @@ def test_create_flags_after_global_flag(run):
     assert "--expiration\tExpiration date (YYYY-MM-DD)" in result.stdout
 
 
-def test_create_offers_resource_keys(run):
-    result = run("kubectl_complete-quotaextension-create", "")
+def test_create_offers_the_base_keys(run):
+    result = run(
+        "kubectl_complete-quotaextension-create",
+        "--warden-namespace",
+        "qw",
+        "",
+        env={"STUB_BASE_KEYS": "#\ncpu\nrequests.nvidia.com/gpu\n"},
+    )
+    lines = result.stdout.splitlines()
+    assert "requests.nvidia.com/gpu=" in lines
+    assert "memory=" not in lines
+    assert any("-n qw get quotawardenconfigs" in a for a in result.args)
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {},  # no config
+        {"STUB_BASE_KEYS": "#\n"},  # an empty base
+        {"STUB_BASE_KEYS": "#\ncpu\n#\nmemory\n"},  # several configs
+        {"STUB_CONFIG_EXIT": "1"},  # no permission
+    ],
+)
+def test_create_offers_built_in_keys_without_a_base(run, env):
+    result = run("kubectl_complete-quotaextension-create", "", env=env)
     assert {"cpu=", "memory="} <= set(result.stdout.splitlines())
