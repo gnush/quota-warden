@@ -29,6 +29,11 @@ column per resource key any listed extension sets (- where this one does not),
 and the operator's verdict in STATUS (Applied, DryRun, Expired, Rejected,
 Blocked, NotTargeted). Where the operator has not looked yet, STATUS is -.
 
+Headers drop requests., a domain up to /, and name persistentvolumeclaims
+PVCS: requests.nvidia.com/gpu is GPU, limits.nvidia.com/gpu is LIMITS.GPU.
+Keys that would share a header keep their full name. Quantities are rounded
+to the largest unit, e.g. 102270Gi is 99.9Ti.
+
   -n, --namespace NAMESPACE  only extensions for this namespace
   -h, --help                 this text
 
@@ -36,7 +41,7 @@ Blocked, NotTargeted). Where the operator has not looked yet, STATUS is -.
 --warden-namespace NAMESPACE is the operator's namespace, where extensions
 live (default: \$QUOTA_WARDEN_NAMESPACE, else quota-warden).
 
-Every condition with its message is in
+Exact quantities and every condition with its message are in
 \`kubectl describe quotaextension -n $WARDEN_NAMESPACE NAME\`.
 EOF
 }
