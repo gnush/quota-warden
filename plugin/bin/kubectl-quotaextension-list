@@ -24,9 +24,10 @@ usage() {
   cat <<EOF
 Usage: kubectl quotaextension list [-n NAMESPACE]
 
-One line per QuotaExtension: its namespace, the last day it is active, and the
-operator's verdict in STATUS (Applied, DryRun, Expired, Rejected, Blocked,
-NotTargeted). Where the operator has not looked yet, STATUS is -.
+One line per QuotaExtension: its namespace, the last day it is active, one
+column per resource key any listed extension sets (- where this one does not),
+and the operator's verdict in STATUS (Applied, DryRun, Expired, Rejected,
+Blocked, NotTargeted). Where the operator has not looked yet, STATUS is -.
 
   -n, --namespace NAMESPACE  only extensions for this namespace
   -h, --help                 this text
@@ -35,7 +36,7 @@ NotTargeted). Where the operator has not looked yet, STATUS is -.
 --warden-namespace NAMESPACE is the operator's namespace, where extensions
 live (default: \$QUOTA_WARDEN_NAMESPACE, else quota-warden).
 
-The resources an extension adds, and every condition with its message, are in
+Every condition with its message is in
 \`kubectl describe quotaextension -n $WARDEN_NAMESPACE NAME\`.
 EOF
 }
@@ -72,9 +73,36 @@ if [[ -z "$ROWS" ]]; then
   exit 0
 fi
 
-{
-  printf 'NAME\tNAMESPACE\tEXPIRES\tSTATUS\n'
-  printf '%s\n' "$ROWS" \
-    | sort -t "$tab" -k2,2 -k1,1 \
-    | awk -F'\t' 'BEGIN {OFS="\t"} {if ($4 == "") $4 = "-"; print}'
-} | column -t -s "$tab"
+# One column per key any listed extension sets, so a key outside the base shows
+# too. column merges adjacent tabs, hence - for every empty cell.
+printf '%s\n' "$ROWS" \
+  | sort -t "$tab" -k2,2 -k1,1 \
+  | awk -F'\t' '
+    {
+      row[NR] = $1 FS $2 FS $3
+      status[NR] = ($4 == "" ? "-" : $4)
+      n = split($5, pairs, "\037")
+      for (i = 1; i <= n; i++) {
+        if (pairs[i] == "") continue
+        eq = index(pairs[i], "=")
+        key = substr(pairs[i], 1, eq - 1)
+        value[NR, key] = substr(pairs[i], eq + 1)
+        if (!(key in seen)) { seen[key] = 1; keys[++nkeys] = key }
+      }
+    }
+    END {
+      for (i = 2; i <= nkeys; i++)
+        for (j = i; j > 1 && keys[j - 1] > keys[j]; j--) {
+          t = keys[j]; keys[j] = keys[j - 1]; keys[j - 1] = t
+        }
+      line = "NAME" FS "NAMESPACE" FS "EXPIRES"
+      for (i = 1; i <= nkeys; i++) line = line FS toupper(keys[i])
+      print line FS "STATUS"
+      for (r = 1; r <= NR; r++) {
+        line = row[r]
+        for (i = 1; i <= nkeys; i++)
+          line = line FS ((r, keys[i]) in value ? value[r, keys[i]] : "-")
+        print line FS status[r]
+      }
+    }' \
+  | column -t -s "$tab"

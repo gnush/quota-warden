@@ -249,8 +249,9 @@ kubectl quotaextension delete alice-ext-1
 Extensions live in the operator's namespace: `QUOTA_WARDEN_NAMESPACE` or
 `--warden-namespace`, default `quota-warden`. `-n` is always the target.
 
-`list` shows the operator's verdict per extension in `STATUS`, taken from the
-`Applied` condition; `-` means no sweep has seen it yet. Keys offered by `create`
+`list` shows one column per resource key any listed extension sets, and the
+operator's verdict per extension in `STATUS`, taken from the `Applied`
+condition; `-` means no sweep has seen it yet. Keys offered by `create`
 come from `~/.config/kubectl-quotaextension/resources`, one per line, if that
 file exists; any key the operator accepts works regardless.
 

@@ -44,6 +44,38 @@ def test_list_shows_a_dash_before_the_first_sweep(run):
     assert result.table == [HEADER, ["alice-ext-1", "alice", "2026-11-08", "-"]]
 
 
+def test_list_prints_a_column_per_key_any_extension_sets(run):
+    result = run(
+        "kubectl-quotaextension-list",
+        env={
+            "STUB_ROWS": "alice-ext-1\talice\t2026-11-08\tApplied\tmemory=8Gi\x1fcpu=4\x1f\n"
+            "bob-ext-1\tbob\t2026-12-01\t\trequests.nvidia.com/gpu=1\x1f"
+        },
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.table == [
+        ["NAME", "NAMESPACE", "EXPIRES", "CPU", "MEMORY", "REQUESTS.NVIDIA.COM/GPU", "STATUS"],
+        ["alice-ext-1", "alice", "2026-11-08", "4", "8Gi", "-", "Applied"],
+        ["bob-ext-1", "bob", "2026-12-01", "-", "-", "1", "-"],
+    ]
+
+
+def test_list_takes_columns_only_from_the_listed_extensions(run):
+    result = run(
+        "kubectl-quotaextension-list",
+        "-n",
+        "alice",
+        env={
+            "STUB_ROWS": "alice-ext-1\talice\t2026-11-08\tApplied\tcpu=4\x1f\n"
+            "bob-ext-1\tbob\t2026-12-01\tApplied\tmemory=8Gi\x1f"
+        },
+    )
+    assert result.table == [
+        ["NAME", "NAMESPACE", "EXPIRES", "CPU", "STATUS"],
+        ["alice-ext-1", "alice", "2026-11-08", "4", "Applied"],
+    ]
+
+
 def test_list_reports_an_empty_cluster(run):
     result = run("kubectl-quotaextension-list")
     assert result.returncode == 0
