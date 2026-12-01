@@ -40,9 +40,6 @@ live (default: \$QUOTA_WARDEN_NAMESPACE, else quota-warden).
 Resources are key=value pairs of any key the operator accepts, e.g.
 
   kubectl quotaextension create -n alice -e 2026-11-08 cpu=8 requests.nvidia.com/gpu=1
-
-Keys offered for completion:
-$(resource_keys | sed 's/^/  /')
 EOF
 }
 

@@ -67,3 +67,8 @@ def test_target_namespaces_with_typed_context(run, script):
 def test_create_flags_after_global_flag(run):
     result = run("kubectl_complete-quotaextension-create", "--warden-namespace", "qw", "")
     assert "--expiration\tExpiration date (YYYY-MM-DD)" in result.stdout
+
+
+def test_create_offers_resource_keys(run):
+    result = run("kubectl_complete-quotaextension-create", "")
+    assert {"cpu=", "memory="} <= set(result.stdout.splitlines())

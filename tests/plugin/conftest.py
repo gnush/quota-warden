@@ -68,7 +68,6 @@ def run(tmp_path):
             "PATH": f"{stub_dir}:{os.environ['PATH']}",
             "STUB_LOG": log / "run",
             "HOME": str(tmp_path / "home"),
-            "XDG_CONFIG_HOME": str(tmp_path / "config"),
         }
         for name in ENV_NAMES:
             if env and name in env:

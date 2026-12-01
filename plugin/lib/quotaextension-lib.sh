@@ -78,20 +78,10 @@ namespace_exists() {
   kubectl "${KUBECTL_ARGS[@]}" get namespace "$1" >/dev/null 2>&1
 }
 
-# The keys offered in help and completion. The operator accepts any key, so this
-# is a hint list, never a validation.
-resources_path() {
-  printf '%s\n' "${KUBECTL_QUOTAEXTENSION_RESOURCES:-${XDG_CONFIG_HOME:-$HOME/.config}/kubectl-quotaextension/resources}"
-}
-
+# The keys offered in completion. The operator accepts any key, so this is a
+# hint list, never a validation.
 resource_keys() {
-  local path
-  path="$(resources_path)"
-  if [[ -f "$path" ]]; then
-    sed -e 's/#.*//' -e 's/[[:space:]]//g' "$path" | grep -v '^$'
-  else
-    printf '%s\n' cpu memory requests.storage persistentvolumeclaims
-  fi
+  printf '%s\n' cpu memory requests.storage persistentvolumeclaims
 }
 
 # A key as the API stores it: no quotes, no YAML syntax.

@@ -254,9 +254,6 @@ operator's verdict per extension in `STATUS`, taken from the `Applied`
 condition; `-` means no sweep has seen it yet. Headers are shortened
 (`requests.nvidia.com/gpu` is `GPU`) unless two keys would collide, and
 quantities are rounded to the largest unit; `list --help` has the rules.
-Keys offered by `create`
-come from `~/.config/kubectl-quotaextension/resources`, one per line, if that
-file exists; any key the operator accepts works regardless.
 
 Shell completion works through kubectl's own plugin completion once the scripts
 are on `PATH`; no extra setup.
